@@ -250,17 +250,11 @@
   .btn-a4    { background: #7C2D12; }
 
   #micahIntro {
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
+    position: fixed; inset: 0; z-index: 9999;
     background: linear-gradient(155deg, #071929 0%, #0F2942 50%, #12485E 100%);
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 48px 24px 32px;
-    text-align: center;
+    color: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between;
+    padding: 48px 24px 32px; text-align: center;
     transition: opacity 0.45s ease, visibility 0.45s ease;
   }
   #micahIntro.hide { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -293,6 +287,59 @@
     border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(34,158,217,0.38);
   }
 
+  #licenseLockScreen {
+    position: fixed; inset: 0; z-index: 9800;
+    background: linear-gradient(155deg, #071929 0%, #0F2942 55%, #12485E 100%);
+    color: #fff; display: none; align-items: center; justify-content: center;
+    padding: 18px; overflow-y: auto;
+  }
+  #licenseLockScreen.show { display: flex; }
+  .lock-card {
+    width: 100%; max-width: 390px; background: #fff; color: #1B2430;
+    border-radius: 18px; padding: 22px 18px; text-align: center;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.36);
+  }
+  .lock-icon {
+    width: 62px; height: 62px; margin: 0 auto 10px; border-radius: 16px;
+    background: #E8F1F8; color: #0F2942; display: flex; align-items: center;
+    justify-content: center; font-size: 30px;
+  }
+  .lock-card h2 { margin: 0 0 6px; font-size: 18px; color: #0F2942; }
+  .lock-desc { margin: 0 0 14px; font-size: 12.5px; color: #526274; line-height: 1.5; }
+  .dev-code-box {
+    background: #F2F6FA; border: 1.5px dashed #93AFC9;
+    border-radius: 12px; padding: 11px 10px; margin-bottom: 10px;
+  }
+  .dev-code-box small { display: block; font-size: 11px; color: #5F6B7A; font-weight: 700; margin-bottom: 4px; }
+  .dev-code-val {
+    font-size: 20px; font-weight: 900; letter-spacing: 1.6px;
+    color: #0F2942; font-family: monospace; user-select: all;
+  }
+  .lock-btn-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .lock-copy-btn {
+    flex: 1; border: 1px solid #C8D6E4; background: #EEF4F9; color: #0F2942;
+    padding: 10px 8px; border-radius: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .lock-tg-btn {
+    flex: 1.4; border: none; background: #229ED9; color: #fff;
+    padding: 10px 8px; border-radius: 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .lock-input {
+    width: 100%; padding: 12px; border: 1.5px solid #CBD6E2; border-radius: 10px;
+    font-size: 16px; font-weight: 800; letter-spacing: 1.4px; text-align: center;
+    text-transform: uppercase; font-family: monospace; outline: none; margin-bottom: 10px;
+  }
+  .lock-input:focus { border-color: #0F2942; }
+  .lock-submit {
+    width: 100%; border: none; background: #0B7A4B; color: #fff;
+    padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .lock-err { margin: 9px 0 0; font-size: 12px; font-weight: 700; color: #C62828; min-height: 16px; }
+  .lock-footer {
+    margin-top: 12px; padding-top: 10px; border-top: 1px solid #EAEFF5;
+    font-size: 11px; color: #6B7B8C; font-weight: 700;
+  }
+
   #menuPage {
     position: fixed; inset: 0; z-index: 9500;
     background: #EEF2F6; display: none; flex-direction: column; overflow-y: auto;
@@ -315,7 +362,7 @@
   }
   .mp-profile small { color: #B8D6EC; font-size: 11.5px; letter-spacing: 0.6px; }
   .mp-profile h3 { margin: 5px 0 4px; font-size: 18px; letter-spacing: 0.3px; }
-  .mp-profile p { margin: 0 0 12px; font-size: 12.5px; color: #D7E8F5; }
+  .mp-profile p { margin: 0 0 12px; font-size: 12.5px; color: #D7E8F5; line-height: 1.5; }
   .mp-list {
     background: #fff; border-radius: 14px; overflow: hidden;
     box-shadow: 0 2px 8px rgba(15,41,66,0.06); margin-bottom: 12px;
@@ -372,6 +419,28 @@
   </div>
 </div>
 
+<div id="licenseLockScreen" class="no-print">
+  <div class="lock-card">
+    <div class="lock-icon">🔒</div>
+    <h2>አፑን ያስከፍቱ (Activation)</h2>
+    <p class="lock-desc">
+      ይህ አፕ ለተፈቀዱ ስልኮች ብቻ ይሰራል። ከታች ያለውን <b>Device Code</b> ወደ <b>@micah_t</b> ልከው የማስከፈቻ ቁልፍ (Activation Key) ይውሰዱ።
+    </p>
+    <div class="dev-code-box">
+      <small>የዚህ ስልክ መለያ (DEVICE CODE)</small>
+      <div id="lockDeviceCode" class="dev-code-val">----</div>
+    </div>
+    <div class="lock-btn-row">
+      <button type="button" class="lock-copy-btn" onclick="copyLockDeviceCode()">📋 ኮፒ</button>
+      <button type="button" class="lock-tg-btn" onclick="sendLockCodeTelegram()">✈️ ወደ @micah_t ላክ</button>
+    </div>
+    <input type="text" id="licenseKeyInput" class="lock-input" placeholder="XXXX-XXXX-XXXX" maxlength="16" />
+    <button type="button" class="lock-submit" onclick="submitLicenseKey()">🔓 አስከፍት (Activate)</button>
+    <p id="licenseError" class="lock-err"></p>
+    <div class="lock-footer">Developed by MIKIYAS TILAHUN (MICAH) • @micah_t</div>
+  </div>
+</div>
+
 <div id="menuPage" class="no-print">
   <div class="mp-header">
     <button type="button" class="mp-back" onclick="closeMenuPage()">← ተመለስ</button>
@@ -381,7 +450,7 @@
     <div class="mp-profile">
       <small>DEVELOPED BY</small>
       <h3>MIKIYAS TILAHUN (MICAH)</h3>
-      <p>ሚኪያስ ጥላሁን • Fayda ID Card Studio v1.0</p>
+      <p id="menuDevMeta">ሚኪያስ ጥላሁን • Fayda ID Card Studio v1.0</p>
       <button type="button" class="tg-pill" onclick="openTelegramAccount()">✈️ Telegram: @micah_t</button>
     </div>
     <div class="mp-list">
@@ -394,6 +463,7 @@
     </div>
   </div>
 </div>
+
 <div class="no-print">
   <header class="app-header">
     <div class="hdr-left">
@@ -443,7 +513,6 @@
         </label>
         <button type="button" class="reset-photo-btn" onclick="resetPhotoControls()">ማስተካከያ አስጀምር</button>
       </div>
-
       <div class="slider-row">
         <span>ማጉላት (Zoom)</span>
         <input type="range" id="photoZoom" min="50" max="250" value="100" oninput="renderAll()" />
@@ -459,18 +528,15 @@
         <input type="range" id="photoY" min="-150" max="150" value="0" oninput="renderAll()" />
         <output id="yOut">0</output>
       </div>
-
       <div class="photo-mode-bar">
         <button type="button" id="btnModeBW" class="pm-btn active" onclick="setPhotoColorMode('bw')">⚫⚪ ጥቁርና ነጭ (B&amp;W)</button>
         <button type="button" id="btnModeColor" class="pm-btn" onclick="setPhotoColorMode('color')">🎨 ከለር (Color)</button>
       </div>
-
       <div class="checkbox-row">
         <label><input type="checkbox" id="photoFade" checked onchange="renderAll()" /> የታችኛው ጠርዝ በስሱ ይዋሃድ (Soft Fade)</label>
         <label><input type="checkbox" id="photoGhost" checked onchange="renderAll()" /> ትንሹ የቀኝ ፎቶ ይታይ (Ghost Photo)</label>
       </div>
     </section>
-
     <section class="section">
       <h2 class="section-title">2. የፊት ገጽ መረጃዎች (Front Details)</h2>
       <div class="grid-2">
@@ -557,6 +623,7 @@ let uploadedImg = null;
 let photoColorMode = 'bw';
 let rotX = 11, rotY = -20, is3DActive = false;
 let dragging3D = false, lastPX = 0, lastPY = 0;
+let currentDeviceCode = '';
 
 const frontCanvas = document.getElementById('frontCanvas');
 const backCanvas  = document.getElementById('backCanvas');
@@ -581,6 +648,57 @@ function hideMicahIntro() {
   if (el) el.classList.add('hide');
 }
 setTimeout(hideMicahIntro, 2400);
+
+function initLicenseGate() {
+  if (!window.AndroidBridge || typeof window.AndroidBridge.isActivated !== 'function') return;
+  currentDeviceCode = window.AndroidBridge.getDeviceCode();
+  const codeEl = document.getElementById('lockDeviceCode');
+  if (codeEl) codeEl.textContent = currentDeviceCode;
+  const metaEl = document.getElementById('menuDevMeta');
+  if (metaEl && currentDeviceCode) {
+    metaEl.innerHTML = 'ሚኪያስ ጥላሁን • Fayda ID Card Studio v1.0<br><small style="opacity:.85;">Device ID: ' + currentDeviceCode + '</small>';
+  }
+  const screen = document.getElementById('licenseLockScreen');
+  if (!window.AndroidBridge.isActivated()) {
+    screen.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  } else {
+    screen.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+}
+
+function copyLockDeviceCode() {
+  if (currentDeviceCode && window.AndroidBridge && typeof window.AndroidBridge.copyText === 'function') {
+    window.AndroidBridge.copyText(currentDeviceCode);
+  }
+}
+
+function sendLockCodeTelegram() {
+  if (currentDeviceCode && window.AndroidBridge && typeof window.AndroidBridge.sendCodeToTelegram === 'function') {
+    window.AndroidBridge.sendCodeToTelegram(currentDeviceCode);
+  } else {
+    openTelegramAccount();
+  }
+}
+
+function submitLicenseKey() {
+  const inp = document.getElementById('licenseKeyInput');
+  const err = document.getElementById('licenseError');
+  const key = (inp.value || '').trim();
+  if (!key) {
+    err.textContent = 'እባክዎ የማስከፈቻ ቁልፉን ያስገቡ።';
+    return;
+  }
+  if (window.AndroidBridge && window.AndroidBridge.verifyKey(key)) {
+    err.textContent = '';
+    document.getElementById('licenseLockScreen').classList.remove('show');
+    document.body.style.overflow = '';
+    window.AndroidBridge.toast('አፑ በተሳካ ሁኔታ ተከፍቷል!');
+  } else {
+    err.textContent = 'የተሳሳተ ቁልፍ ነው! እባክዎ ትክክለኛውን ቁልፍ ያስገቡ።';
+  }
+}
 
 function openMenuPage() { document.getElementById('menuPage').classList.add('show'); }
 function closeMenuPage() { document.getElementById('menuPage').classList.remove('show'); }
@@ -674,12 +792,12 @@ function setPhotoColorMode(mode) {
 function saveToStorage() {
   const data = {};
   FIELD_IDS.forEach(id => data[id] = val(id));
-  try { localStorage.setItem('fayda_id_form_v4', JSON.stringify(data)); } catch (e) {}
+  try { localStorage.setItem('fayda_id_form_v5', JSON.stringify(data)); } catch (e) {}
 }
 
 function loadFromStorage() {
   try {
-    const raw = localStorage.getItem('fayda_id_form_v4');
+    const raw = localStorage.getItem('fayda_id_form_v5');
     if (raw) {
       const data = JSON.parse(raw);
       FIELD_IDS.forEach(id => {
@@ -964,7 +1082,7 @@ function drawQRCode(ctx, text, x, y, size) {
     if (mat[r][c] === 1) ctx.fillRect(x + (c + quiet) * cell, y + (r + quiet) * cell, Math.ceil(cell), Math.ceil(cell));
   }
 }
-function drawGuillocheBackground(ctx, W, H) {
+  function drawGuillocheBackground(ctx, W, H) {
   const baseGrad = ctx.createLinearGradient(0, 0, W, H);
   baseGrad.addColorStop(0, '#EBF7F1');
   baseGrad.addColorStop(0.42, '#F7FBF8');
@@ -1551,6 +1669,7 @@ try {
 } catch (err) {
   fillSample();
 }
+initLicenseGate();
 </script>
 </body>
 </html>
