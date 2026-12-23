@@ -1,1338 +1,452 @@
-<!DOCTYPE html>
-<html lang="am">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Fayda ID Printer</title>
 <style>
-  :root {
-    --navy: #0F2942;
-    --navy-light: #193E61;
-    --accent: #0B7A4B;
-    --bg: #EEF2F6;
-    --card: #FFFFFF;
-    --text: #1B2430;
-    --muted: #5F6B7A;
-    --border: #D5DCE5;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: "Noto Sans Ethiopic", "Nyala", "Segoe UI", Roboto, Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    padding-bottom: 84px;
-  }
-  .app-header {
-    background: linear-gradient(135deg, var(--navy), var(--navy-light));
+  .menu-toggle-btn {
+    border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.14);
     color: #fff;
-    padding: 12px 14px;
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    font-size: 19px;
+    font-weight: 700;
     display: flex;
     align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .hdr-left-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Intro Splash Screen */
+  #micahIntro {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: linear-gradient(155deg, #071929 0%, #0F2942 50%, #12485E 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    padding: 48px 24px 32px;
+    text-align: center;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
   }
-  .app-header h1 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.2; }
-  .app-header small { display: block; font-size: 11px; opacity: 0.82; }
-  .header-btns { display: flex; gap: 6px; }
-  .hdr-btn {
-    border: 1px solid rgba(255,255,255,0.35);
+  #micahIntro.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .mi-center { margin: auto 0; display: flex; flex-direction: column; align-items: center; }
+  .mi-logo {
+    width: 86px; height: 86px; border-radius: 22px;
     background: rgba(255,255,255,0.12);
-    color: #fff;
-    font-size: 11.5px;
-    padding: 6px 9px;
-    border-radius: 7px;
-    font-weight: 700;
-    cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.34);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 42px; margin-bottom: 16px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.32);
   }
-  .container { max-width: 780px; margin: 0 auto; padding: 12px; }
-  .preview-box, .section {
-    background: var(--card);
+  .mi-title { margin: 0; font-size: 23px; font-weight: 800; }
+  .mi-sub { margin: 6px 0 18px; font-size: 12.5px; color: #B9D5EA; }
+  .mi-bar { width: 170px; height: 4px; background: rgba(255,255,255,0.18); border-radius: 99px; overflow: hidden; }
+  .mi-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #078930, #FCDD09, #DA121A);
+    animation: miLoad 2.3s ease-in-out forwards;
+  }
+  @keyframes miLoad { from { width: 0%; } to { width: 100%; } }
+  .mi-dev {
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.22);
     border-radius: 14px;
-    padding: 13px;
-    box-shadow: 0 2px 8px rgba(15,41,66,0.07);
-    margin-bottom: 12px;
+    padding: 11px 18px;
   }
-  .preview-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-  .tab-btn {
-    flex: 1;
-    border: 1px solid var(--border);
-    background: #F6F8FB;
-    color: var(--text);
-    padding: 8px 6px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-  .canvas-wrap { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-  .card-canvas {
-    width: 100%;
-    max-width: 540px;
-    height: auto;
-    border-radius: 12px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.18);
-    border: 1px solid #CFD8E3;
-    background: #fff;
-    display: block;
-  }
-  .hidden { display: none !important; }
-  .section-title {
-    margin: 0 0 10px;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--navy);
-    border-bottom: 1px solid #EAEFF5;
-    padding-bottom: 7px;
-  }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-  @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
-  .field { margin-bottom: 9px; }
-  .field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
-  .field input[type="text"], .field input[type="tel"], .field select {
-    width: 100%;
-    padding: 9px 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 13.5px;
-    color: var(--text);
-    background: #FAFBFD;
-    outline: none;
-  }
-  .field input:focus, .field select:focus { border-color: var(--navy); background: #fff; }
-  .inline-row { display: flex; gap: 6px; align-items: center; }
-  .inline-row input { flex: 1; }
-  .mini-btn {
-    border: none;
-    background: var(--navy);
-    color: #fff;
-    padding: 9px 10px;
-    border-radius: 8px;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .photo-upload-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-  .upload-label {
-    flex: 1;
+  .mi-dev small { display: block; font-size: 10.5px; color: #9FC2DC; letter-spacing: 0.7px; }
+  .mi-dev b { display: block; font-size: 14.5px; color: #FFFFFF; margin: 3px 0 6px; letter-spacing: 0.4px; }
+  .tg-pill {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    background: var(--accent);
+    gap: 6px;
+    background: #229ED9;
+    color: #fff !important;
+    text-decoration: none;
+    padding: 6px 14px;
+    border-radius: 99px;
+    font-size: 12.5px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(34,158,217,0.38);
+  }
+
+  /* Full Menu Page */
+  #menuPage {
+    position: fixed;
+    inset: 0;
+    z-index: 9500;
+    background: #EEF2F6;
+    display: none;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  #menuPage.show { display: flex; }
+  .mp-header {
+    background: linear-gradient(135deg, #0F2942, #193E61);
     color: #fff;
-    padding: 10px 12px;
-    border-radius: 9px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+  }
+  .mp-back {
+    border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 8px;
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    text-align: center;
   }
-  .upload-label input { display: none; }
-  .reset-photo-btn {
-    background: #E8EEF5;
-    color: var(--navy);
-    border: none;
-    padding: 10px 12px;
-    border-radius: 9px;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .photo-mode-bar { display: flex; gap: 8px; margin: 8px 0 10px; }
-  .pm-btn {
-    flex: 1;
-    border: 1.5px solid var(--border);
-    background: #F6F8FB;
-    color: var(--text);
-    padding: 9px 8px;
-    border-radius: 9px;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .pm-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-  .slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
-  .slider-row span { font-size: 12px; font-weight: 700; color: var(--muted); width: 112px; flex-shrink: 0; }
-  .slider-row input[type="range"] { flex: 1; accent-color: var(--navy); }
-  .slider-row output { width: 42px; text-align: right; font-size: 12px; font-weight: 700; color: var(--navy); }
-  .checkbox-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 6px; font-size: 12.5px; font-weight: 600; }
-  .checkbox-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-  .actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .act-btn {
-    border: none;
-    border-radius: 10px;
-    padding: 12px 10px;
-    font-size: 12.5px;
-    font-weight: 700;
+  .mp-header h2 { margin: 0; font-size: 16px; }
+  .mp-body { max-width: 640px; width: 100%; margin: 0 auto; padding: 14px; }
+  .mp-profile {
+    background: linear-gradient(145deg, #0F2942, #144A63);
     color: #fff;
-    cursor: pointer;
-    text-align: center;
-    line-height: 1.3;
-  }
-  .btn-front { background: #155E75; }
-  .btn-back  { background: #1E40AF; }
-  .btn-both  { background: #0B7A4B; grid-column: 1 / -1; }
-  .btn-cr80  { background: #0F2942; }
-  .btn-a4    { background: #7C2D12; }
-  .about-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 22, 36, 0.65);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 999;
-    padding: 16px;
-  }
-  .about-overlay.show { display: flex; }
-  .about-card {
-    background: #fff;
-    width: 100%;
-    max-width: 340px;
     border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.28);
+    padding: 20px 16px;
     text-align: center;
+    margin-bottom: 12px;
+    box-shadow: 0 6px 18px rgba(15,41,66,0.22);
   }
-  .about-top { background: linear-gradient(135deg, #0F2942, #193E61); color: #fff; padding: 20px 16px 16px; }
-  .about-badge {
-    width: 58px; height: 58px; margin: 0 auto 10px; border-radius: 14px;
-    background: rgba(255,255,255,0.14); border: 1.5px solid rgba(255,255,255,0.35);
-    display: flex; align-items: center; justify-content: center; font-size: 28px;
+  .mp-profile small { color: #B8D6EC; font-size: 11.5px; letter-spacing: 0.6px; }
+  .mp-profile h3 { margin: 5px 0 4px; font-size: 18px; letter-spacing: 0.3px; }
+  .mp-profile p { margin: 0 0 12px; font-size: 12.5px; color: #D7E8F5; }
+  .mp-list {
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15,41,66,0.06);
+    margin-bottom: 12px;
   }
-  .about-top h3 { margin: 0; font-size: 17px; }
-  .about-top small { opacity: 0.82; font-size: 12px; }
-  .about-body { padding: 16px; font-size: 13.5px; color: var(--text); }
-  .about-dev { background: #F3F6FA; border: 1px solid #DCE4EE; border-radius: 10px; padding: 10px; margin: 10px 0 14px; }
-  .about-dev b { display: block; color: var(--navy); font-size: 15px; margin-top: 2px; }
-  .about-dev span { font-size: 12px; color: var(--muted); }
-  .about-close {
-    width: 100%; border: none; background: var(--navy); color: #fff;
-    padding: 10px; border-radius: 10px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  .mp-item {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #EEF2F7;
+    background: #fff;
+    padding: 14px 15px;
+    text-align: left;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1B2430;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
   }
-  #printArea { display: none; }
-  @media print {
-    @page { margin: 0; }
-    body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
-    .no-print { display: none !important; }
-    #printArea { display: block !important; width: 100%; }
-    body.print-cr80 #printArea .cr80-page {
-      width: 85.6mm; height: 53.98mm; page-break-after: always; break-after: page; overflow: hidden;
-    }
-    body.print-cr80 #printArea .cr80-page:last-child { page-break-after: auto; break-after: auto; }
-    body.print-cr80 #printArea .cr80-page img { width: 85.6mm; height: 53.98mm; display: block; }
-    body.print-a4 #printArea .a4-sheet {
-      width: 210mm; min-height: 290mm; padding: 18mm 12mm;
-      display: flex; flex-direction: column; align-items: center; gap: 14mm;
-    }
-    .a4-title { font-size: 11pt; color: #444; margin: 0; font-weight: 700; }
-    .crop-row { display: flex; gap: 10mm; justify-content: center; flex-wrap: wrap; }
-    .crop-wrapper { position: relative; padding: 4mm; }
-    .crop-wrapper img { width: 85.6mm; height: 53.98mm; display: block; border: 0.15mm solid #bbb; }
-    .cm { position: absolute; width: 3.5mm; height: 3.5mm; border-color: #000; border-style: solid; border-width: 0; }
-    .cm-tl { top: 0; left: 0; border-right-width: 0.3mm; border-bottom-width: 0.3mm; }
-    .cm-tr { top: 0; right: 0; border-left-width: 0.3mm; border-bottom-width: 0.3mm; }
-    .cm-bl { bottom: 0; left: 0; border-right-width: 0.3mm; border-top-width: 0.3mm; }
-    .cm-br { bottom: 0; right: 0; border-left-width: 0.3mm; border-top-width: 0.3mm; }
+  .mp-item:last-child { border-bottom: none; }
+  .mp-item span { color: #5F6B7A; font-size: 12px; font-weight: 600; }
+
+  /* 3D Card Preview Styles */
+  .stage-2d { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .stage-2d #card3dInner { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+  .stage-3d {
+    width: 100%;
+    max-width: 540px;
+    perspective: 1150px;
+    padding: 26px 12px 30px;
+    touch-action: none;
+    user-select: none;
+    background: radial-gradient(circle at center, #DCE7F2 0%, #F4F7FA 72%);
+    border-radius: 14px;
   }
+  .stage-3d #card3dInner {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1011 / 638;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(.22,.61,.36,1);
+    cursor: grab;
+  }
+  .stage-3d #card3dInner.dragging { transition: none; cursor: grabbing; }
+  .stage-3d .card-canvas {
+    display: block !important;
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 14px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 0 22px 38px rgba(12, 30, 52, 0.34);
+  }
+  .stage-3d #frontCanvas { transform: rotateY(0deg) translateZ(1px); }
+  .stage-3d #backCanvas  { transform: rotateY(180deg) translateZ(1px); }
+
+  .ctrl-3d-bar {
+    display: none;
+    width: 100%;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .ctrl-3d-bar.show { display: flex; }
+  .c3d-btn {
+    flex: 1;
+    border: 1px solid #CFD8E3;
+    background: #F4F7FB;
+    color: #0F2942;
+    padding: 8px 6px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .c3d-btn.primary { background: #0F2942; color: #fff; border-color: #0F2942; }
+  .c3d-hint {
+    display: none;
+    font-size: 11px;
+    color: #5F6B7A;
+    text-align: center;
+    margin-top: 4px;
+  }
+  .c3d-hint.show { display: block; }
 </style>
-</head>
-<body>
-<div class="no-print">
-  <header class="app-header">
-    <div>
-      <h1>Fayda ID Card Studio</h1>
-      <small>CR80 (85.6mm × 53.98mm) • 300 DPI Print Ready</small>
-    </div>
-    <div class="header-btns">
-      <button type="button" class="hdr-btn" onclick="fillSample()">ናሙና</button>
-      <button type="button" class="hdr-btn" onclick="clearForm()">አዲስ</button>
-      <button type="button" class="hdr-btn" onclick="openAbout()" aria-label="About">ⓘ</button>
-    </div>
-  </header>
-
-  <main class="container">
-    <section class="preview-box">
-      <div class="preview-tabs">
-        <button type="button" class="tab-btn active" id="tabFront" onclick="setPreviewMode('front')">የፊት ገጽ (Front)</button>
-        <button type="button" class="tab-btn" id="tabBack" onclick="setPreviewMode('back')">የጀርባ ገጽ (Back)</button>
-        <button type="button" class="tab-btn" id="tabBoth" onclick="setPreviewMode('both')">ሁለቱም</button>
-      </div>
-      <div class="canvas-wrap">
-        <canvas id="frontCanvas" width="1011" height="638" class="card-canvas"></canvas>
-        <canvas id="backCanvas" width="1011" height="638" class="card-canvas hidden"></canvas>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2 class="section-title">1. የደንበኛ ፎቶ (Photo)</h2>
-      <div class="photo-upload-row">
-        <label class="upload-label">
-          📷 ፎቶ ከጋለሪ ምረጥ (Select Photo)
-          <input type="file" id="photoInput" accept="image/*" />
-        </label>
-        <button type="button" class="reset-photo-btn" onclick="resetPhotoControls()">ማስተካከያ አስጀምር</button>
-      </div>
-
-      <div class="slider-row">
-        <span>ማጉላት (Zoom)</span>
-        <input type="range" id="photoZoom" min="50" max="250" value="100" oninput="renderAll()" />
-        <output id="zoomOut">100%</output>
-      </div>
-      <div class="slider-row">
-        <span>ግራ / ቀኝ (X)</span>
-        <input type="range" id="photoX" min="-150" max="150" value="0" oninput="renderAll()" />
-        <output id="xOut">0</output>
-      </div>
-      <div class="slider-row">
-        <span>ላይ / ታች (Y)</span>
-        <input type="range" id="photoY" min="-150" max="150" value="0" oninput="renderAll()" />
-        <output id="yOut">0</output>
-      </div>
-
-      <div class="photo-mode-bar">
-        <button type="button" id="btnModeBW" class="pm-btn active" onclick="setPhotoColorMode('bw')">⚫⚪ ጥቁርና ነጭ (B&amp;W)</button>
-        <button type="button" id="btnModeColor" class="pm-btn" onclick="setPhotoColorMode('color')">🎨 ከለር (Color)</button>
-      </div>
-
-      <div class="checkbox-row">
-        <label><input type="checkbox" id="photoFade" checked onchange="renderAll()" /> የታችኛው ጠርዝ በስሱ ይዋሃድ (Soft Fade)</label>
-        <label><input type="checkbox" id="photoGhost" checked onchange="renderAll()" /> ትንሹ የቀኝ ፎቶ ይታይ (Ghost Photo)</label>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2 class="section-title">2. የፊት ገጽ መረጃዎች (Front Details)</h2>
-      <div class="grid-2">
-        <div class="field">
-          <label>ሙሉ ስም (በአማርኛ)</label>
-          <input type="text" id="nameAm" placeholder="ትግስት መላኩ ቸኮል" oninput="onFormInput()" />
-        </div>
-        <div class="field">
-          <label>Full Name (English)</label>
-          <input type="text" id="nameEn" placeholder="Tigist Melaku Chekole" oninput="onFormInput()" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>የትውልድ ቀን (በኢትዮጵያ)</label>
-          <input type="text" id="dobEth" placeholder="13/01/1994" oninput="onFormInput()" />
-        </div>
-        <div class="field">
-          <label>Date of Birth (Gregorian)</label>
-          <input type="text" id="dobGreg" placeholder="2001/Sep/23" oninput="onFormInput()" />
-        </div>
-      </div>
-
-      <div class="field">
-        <label>ፆታ | Sex</label>
-        <select id="sex" onchange="onFormInput()">
-          <option value="ሴት | Female">ሴት | Female</option>
-          <option value="ወንድ | Male">ወንድ | Male</option>
-        </select>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>የወጣበት ቀን (በኢትዮጵያ)</label>
-          <input type="text" id="issueEth" placeholder="2017/12/22" oninput="onFormInput()" />
-        </div>
-        <div class="field">
-          <label>Issue Date (Gregorian)</label>
-          <input type="text" id="issueGreg" placeholder="2025/Aug/28" oninput="onFormInput()" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>የሚያበቃበት ቀን (በኢትዮጵያ)</label>
-          <input type="text" id="expEth" placeholder="2025/12/20" oninput="onFormInput()" />
-        </div>
-        <div class="field">
-          <label>Date of Expiry (Gregorian)</label>
-          <input type="text" id="expGreg" placeholder="2033/Aug/26" oninput="onFormInput()" />
-        </div>
-      </div>
-
-      <div class="field">
-        <label>ባለ 16 አሃዝ ካርድ ቁጥር — FAN</label>
-        <div class="inline-row">
-          <input type="tel" id="fan" maxlength="19" placeholder="9211582034366480" oninput="onFormInput()" />
-          <button type="button" class="mini-btn" onclick="genRandomFAN()">ራሱ ይፍጠር</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2 class="section-title">3. የጀርባ ገጽ መረጃዎች (Back Details)</h2>
-      <div class="grid-2">
-        <div class="field">
-          <label>ባለ 12 አሃዝ FIN ቁጥር</label>
-          <div class="inline-row">
-            <input type="tel" id="fin" maxlength="18" placeholder="4829 - 1038 - 5721" oninput="onFormInput()" />
-            <button type="button" class="mini-btn" onclick="genRandomFIN()">ፍጠር</button>
-          </div>
-        </div>
-        <div class="field">
-          <label>ስልክ ቁጥር | Phone Number</label>
-          <input type="tel" id="phone" placeholder="+251 911223344" oninput="onFormInput()" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>ክልል (አማርኛ)</label>
-          <input type="text" id="regionAm" placeholder="አማራ" oninput="onFormInput()" />
-        </div>
-        <div class="field">
-          <label>Region (English)</label>
-          <input type="text" id="regionEn" placeholder="Amhara" oninput="onFormInput()" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>ዞን / ክፍለ ከተማ (አማርኛ)</label>
-          <input type="text" id="zoneAm" placeholder="ደቡብ ጎንደር" oninput="onFormInput()" />
-        </div>
-        <div class="field">
-          <label>Zone / Subcity (English)</label>
-          <input type="text" id="zoneEn" placeholder="South Gondar" oninput="onFormInput()" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>ወረዳ (አማርኛ)</label>
-          <input type="text" id="woredaAm" placeholder="ደብረ ታቦር" oninput="onFormInput()" />
-        </div>
-        <div class="field">
-          <label>Woreda (English)</label>
-          <input type="text" id="woredaEn" placeholder="Debre Tabor" oninput="onFormInput()" />
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2 class="section-title">4. ማውረጃ እና ማተሚያ (Export &amp; Print)</h2>
-      <div class="actions-grid">
-        <button type="button" class="act-btn btn-front" onclick="downloadCard('front')">⬇️ ፊት አውርድ<br>(Front PNG)</button>
-        <button type="button" class="act-btn btn-back" onclick="downloadCard('back')">⬇️ ጀርባ አውርድ<br>(Back PNG)</button>
-        <button type="button" class="act-btn btn-both" onclick="downloadCard('both')">⬇️ ፊት እና ጀርባ በአንድ አውርድ (Combined PNG)</button>
-        <button type="button" class="act-btn btn-cr80" onclick="printCards('cr80')">🖨️ Print CR80<br>(85.6 × 53.98 mm)</button>
-        <button type="button" class="act-btn btn-a4" onclick="printCards('a4')">🖨️ Print A4<br>(ከመቁረጫ ምልክት ጋር)</button>
-      </div>
-    </section>
-  </main>
+<div id="micahIntro" class="no-print" onclick="hideMicahIntro()">
+  <div></div>
+  <div class="mi-center">
+    <div class="mi-logo">🪪</div>
+    <h1 class="mi-title">Fayda ID Card Studio</h1>
+    <p class="mi-sub">የኢትዮጵያ ዲጂታል መታወቂያ ማዘጋጃና ማተሚያ</p>
+    <div class="mi-bar"><div class="mi-bar-fill"></div></div>
+  </div>
+  <div class="mi-dev" onclick="event.stopPropagation()">
+    <small>DEVELOPED BY</small>
+    <b>MIKIYAS TILAHUN (MICAH)</b>
+    <button type="button" class="tg-pill" onclick="openTelegramAccount()">✈️ @micah_t</button>
+  </div>
 </div>
 
-<div id="aboutModal" class="about-overlay no-print" onclick="if(event.target===this) closeAbout()">
-  <div class="about-card">
-    <div class="about-top">
-      <div class="about-badge">🪪</div>
-      <h3>Fayda ID Card Studio</h3>
-      <small>Version 1.0.0 • CR80 Print Ready</small>
+<div id="menuPage" class="no-print">
+  <div class="mp-header">
+    <button type="button" class="mp-back" onclick="closeMenuPage()">← ተመለስ</button>
+    <h2>ሜኑ (Menu)</h2>
+  </div>
+  <div class="mp-body">
+    <div class="mp-profile">
+      <small>DEVELOPED BY</small>
+      <h3>MIKIYAS TILAHUN (MICAH)</h3>
+      <p>ሚኪያስ ጥላሁን • Fayda ID Card Studio v1.0</p>
+      <button type="button" class="tg-pill" onclick="openTelegramAccount()">✈️ Telegram: @micah_t</button>
     </div>
-    <div class="about-body">
-      <p style="margin:0 0 8px;">የኢትዮጵያ ዲጂታል መታወቂያ ካርድ (ፊትና ጀርባ) ማዘጋጃና ማተሚያ አፕ።</p>
-      <div class="about-dev">
-        <span>አፑን ያዘጋጀው / Developed by</span>
-        <b>Micah Tilahun (ሚኪያስ ጥላሁን)</b>
-        <span>@micah_t</span>
-      </div>
-      <button type="button" class="about-close" onclick="closeAbout()">ዝጋ (Close)</button>
+
+    <div class="mp-list">
+      <button type="button" class="mp-item" onclick="menuJump('front')">🪪 የፊት ገጽ እይታ <span>Front</span></button>
+      <button type="button" class="mp-item" onclick="menuJump('back')">🔁 የጀርባ ገጽ እይታ <span>Back</span></button>
+      <button type="button" class="mp-item" onclick="menuJump('3d')">🧊 3D አንግል እይታ <span>3D View</span></button>
+      <button type="button" class="mp-item" onclick="fillSample(); closeMenuPage();">📝 የናሙና መረጃ ሙላ <span>Sample</span></button>
+      <button type="button" class="mp-item" onclick="clearForm(); closeMenuPage();">🧹 አዲስ ፎርም ጀምር <span>Clear</span></button>
+      <button type="button" class="mp-item" onclick="openTelegramAccount()">💬 አዘጋጁን በቴሌግራም አግኝ <span>@micah_t ↗</span></button>
     </div>
   </div>
 </div>
 
-<div id="printArea"></div>
 <script>
-const FIELD_IDS = [
-  'nameAm','nameEn','dobEth','dobGreg','sex',
-  'issueEth','issueGreg','expEth','expGreg','fan',
-  'fin','phone','regionAm','regionEn','zoneAm','zoneEn','woredaAm','woredaEn'
-];
-
-let uploadedImg = null;
-let photoColorMode = 'bw';
-
-const frontCanvas = document.getElementById('frontCanvas');
-const backCanvas  = document.getElementById('backCanvas');
-const fCtx = frontCanvas.getContext('2d');
-const bCtx = backCanvas.getContext('2d');
-
-function val(id) {
-  const el = document.getElementById(id);
-  return el ? el.value.trim() : '';
+function openTelegramAccount() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.openTelegram === 'function') {
+    window.AndroidBridge.openTelegram('micah_t');
+  } else {
+    window.open('https://t.me/micah_t', '_blank');
+  }
 }
 
-function openAbout() {
-  document.getElementById('aboutModal').classList.add('show');
+function hideMicahIntro() {
+  const el = document.getElementById('micahIntro');
+  if (el) el.classList.add('hide');
+}
+setTimeout(hideMicahIntro, 2500);
+
+function openMenuPage() {
+  document.getElementById('menuPage').classList.add('show');
+}
+function closeMenuPage() {
+  document.getElementById('menuPage').classList.remove('show');
+}
+function menuJump(mode) {
+  closeMenuPage();
+  setPreviewMode(mode);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function closeAbout() {
-  document.getElementById('aboutModal').classList.remove('show');
+// 3D Rotation State
+let rotX = 11, rotY = -20, is3DActive = false;
+let dragging3D = false, lastPX = 0, lastPY = 0;
+
+function apply3DTransform() {
+  const inner = document.getElementById('card3dInner');
+  if (!inner) return;
+  if (is3DActive) {
+    inner.style.transform = 'rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)';
+  } else {
+    inner.style.transform = '';
+  }
 }
 
+function flip3DCard() {
+  rotY += 180;
+  apply3DTransform();
+}
+
+function preset3DAngle() {
+  rotX = 11;
+  rotY = (Math.round(rotY / 180) % 2 !== 0) ? 160 : -20;
+  apply3DTransform();
+}
+
+function reset3DAngle() {
+  rotX = 0;
+  rotY = (Math.round(rotY / 180) % 2 !== 0) ? 180 : 0;
+  apply3DTransform();
+}
+
+(function initMenuAnd3D() {
+  // Remove older duplicate intro/about elements if present
+  ['introScreen','aboutPage','aboutModal','mainDevFooter'].forEach(id => {
+    const old = document.getElementById(id);
+    if (old) old.remove();
+  });
+
+  // 1. Add Menu (☰) button to header left
+  const hdr = document.querySelector('.app-header');
+  if (hdr && !document.getElementById('btnOpenMenu')) {
+    const titleDiv = hdr.querySelector('div');
+    const leftGroup = document.createElement('div');
+    leftGroup.className = 'hdr-left-group';
+    const mBtn = document.createElement('button');
+    mBtn.id = 'btnOpenMenu';
+    mBtn.type = 'button';
+    mBtn.className = 'menu-toggle-btn';
+    mBtn.textContent = '☰';
+    mBtn.setAttribute('aria-label', 'Menu');
+    mBtn.onclick = openMenuPage;
+    hdr.insertBefore(leftGroup, titleDiv);
+    leftGroup.appendChild(mBtn);
+    leftGroup.appendChild(titleDiv);
+  }
+
+  // Redirect old ⓘ button (if present) to Menu Page
+  const oldAboutBtn = document.querySelector('[onclick="openAbout()"]');
+  if (oldAboutBtn) oldAboutBtn.onclick = openMenuPage;
+
+  // 2. Add 3D tab button to preview tabs
+  const tabs = document.querySelector('.preview-tabs');
+  if (tabs && !document.getElementById('tab3D')) {
+    const b3d = document.createElement('button');
+    b3d.type = 'button';
+    b3d.id = 'tab3D';
+    b3d.className = 'tab-btn';
+    b3d.textContent = '🧊 3D';
+    b3d.onclick = () => setPreviewMode('3d');
+    tabs.appendChild(b3d);
+  }
+
+  // 3. Wrap canvases into 3D stage
+  const wrap = document.querySelector('.canvas-wrap');
+  if (wrap && !document.getElementById('card3dStage')) {
+    const stage = document.createElement('div');
+    stage.id = 'card3dStage';
+    stage.className = 'stage-2d';
+    const inner = document.createElement('div');
+    inner.id = 'card3dInner';
+    stage.appendChild(inner);
+    inner.appendChild(frontCanvas);
+    inner.appendChild(backCanvas);
+    wrap.appendChild(stage);
+
+    const ctrl = document.createElement('div');
+    ctrl.id = 'ctrl3dBar';
+    ctrl.className = 'ctrl-3d-bar';
+    ctrl.innerHTML =
+      '<button type="button" class="c3d-btn primary" onclick="flip3DCard()">🔄 ፊት/ጀርባ አዙር</button>' +
+      '<button type="button" class="c3d-btn" onclick="preset3DAngle()">🧊 3D አንግል</button>' +
+      '<button type="button" class="c3d-btn" onclick="reset3DAngle()">↩️ ቀጥ አድርግ</button>';
+    wrap.appendChild(ctrl);
+
+    const hint = document.createElement('div');
+    hint.id = 'c3dHint';
+    hint.className = 'c3d-hint';
+    hint.textContent = '👆 ካርዱን በጣትህ ወደ ግራ/ቀኝና ላይ/ታች ሳብ አድርገህ በ3D ማዞር ትችላለህ';
+    wrap.appendChild(hint);
+
+    // Touch & Mouse 3D drag handlers
+    const startDrag = (x, y) => {
+      if (!is3DActive) return;
+      dragging3D = true;
+      lastPX = x; lastPY = y;
+      inner.classList.add('dragging');
+    };
+    const moveDrag = (x, y) => {
+      if (!dragging3D || !is3DActive) return;
+      rotY += (x - lastPX) * 0.55;
+      rotX = Math.max(-45, Math.min(45, rotX - (y - lastPY) * 0.45));
+      lastPX = x; lastPY = y;
+      apply3DTransform();
+    };
+    const endDrag = () => {
+      dragging3D = false;
+      inner.classList.remove('dragging');
+    };
+
+    stage.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    stage.addEventListener('touchmove', e => {
+      if (dragging3D && e.touches.length === 1) {
+        e.preventDefault();
+        moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    stage.addEventListener('touchend', endDrag);
+
+    stage.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', endDrag);
+  }
+})();
+
+// Override setPreviewMode to support 3D mode
 function setPreviewMode(mode) {
+  is3DActive = (mode === '3d');
   document.getElementById('tabFront').classList.toggle('active', mode === 'front');
   document.getElementById('tabBack').classList.toggle('active', mode === 'back');
   document.getElementById('tabBoth').classList.toggle('active', mode === 'both');
-  frontCanvas.classList.toggle('hidden', mode === 'back');
-  backCanvas.classList.toggle('hidden', mode === 'front');
-}
+  const t3 = document.getElementById('tab3D');
+  if (t3) t3.classList.toggle('active', mode === '3d');
 
-function setPhotoColorMode(mode) {
-  photoColorMode = mode;
-  document.getElementById('btnModeBW').classList.toggle('active', mode === 'bw');
-  document.getElementById('btnModeColor').classList.toggle('active', mode === 'color');
-  renderAll();
-}
+  const stage = document.getElementById('card3dStage');
+  const ctrl  = document.getElementById('ctrl3dBar');
+  const hint  = document.getElementById('c3dHint');
 
-function saveToStorage() {
-  const data = {};
-  FIELD_IDS.forEach(id => data[id] = val(id));
-  try { localStorage.setItem('fayda_id_form_v2', JSON.stringify(data)); } catch (e) {}
-}
+  if (stage) {
+    stage.classList.toggle('stage-3d', is3DActive);
+    stage.classList.toggle('stage-2d', !is3DActive);
+  }
+  if (ctrl) ctrl.classList.toggle('show', is3DActive);
+  if (hint) hint.classList.toggle('show', is3DActive);
 
-function loadFromStorage() {
-  try {
-    const raw = localStorage.getItem('fayda_id_form_v2');
-    if (raw) {
-      const data = JSON.parse(raw);
-      FIELD_IDS.forEach(id => {
-        if (data[id] !== undefined && document.getElementById(id)) {
-          document.getElementById(id).value = data[id];
-        }
-      });
-      return true;
-    }
-  } catch (e) {}
-  return false;
-}
-
-function fillSample() {
-  const sample = {
-    nameAm: 'ትግስት መላኩ ቸኮል',
-    nameEn: 'Tigist Melaku Chekole',
-    dobEth: '13/01/1994',
-    dobGreg: '2001/Sep/23',
-    sex: 'ሴት | Female',
-    issueEth: '2017/12/22',
-    issueGreg: '2025/Aug/28',
-    expEth: '2025/12/20',
-    expGreg: '2033/Aug/26',
-    fan: '9211582034366480',
-    fin: '4829 - 1038 - 5721',
-    phone: '+251 911223344',
-    regionAm: 'አማራ',
-    regionEn: 'Amhara',
-    zoneAm: 'ደቡብ ጎንደር',
-    zoneEn: 'South Gondar',
-    woredaAm: 'ደብረ ታቦር',
-    woredaEn: 'Debre Tabor'
-  };
-  Object.keys(sample).forEach(k => {
-    const el = document.getElementById(k);
-    if (el) el.value = sample[k];
-  });
-  saveToStorage();
-  renderAll();
-}
-
-function clearForm() {
-  FIELD_IDS.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.value = (id === 'sex') ? 'ሴት | Female' : '';
-  });
-  uploadedImg = null;
-  document.getElementById('photoInput').value = '';
-  resetPhotoControls();
-  saveToStorage();
-  renderAll();
-}
-
-function resetPhotoControls() {
-  document.getElementById('photoZoom').value = 100;
-  document.getElementById('photoX').value = 0;
-  document.getElementById('photoY').value = 0;
-  document.getElementById('photoFade').checked = true;
-  document.getElementById('photoGhost').checked = true;
-  setPhotoColorMode('bw');
-}
-
-function randomDigits(len) {
-  let s = '';
-  for (let i = 0; i < len; i++) s += Math.floor(Math.random() * 10);
-  return s;
-}
-
-function genRandomFAN() {
-  document.getElementById('fan').value = randomDigits(16);
-  onFormInput();
-}
-
-function genRandomFIN() {
-  const d = randomDigits(12);
-  document.getElementById('fin').value = d.slice(0,4) + ' - ' + d.slice(4,8) + ' - ' + d.slice(8,12);
-  onFormInput();
-}
-
-function onFormInput() {
-  saveToStorage();
-  renderAll();
-}
-
-document.getElementById('photoInput').addEventListener('change', function(e) {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    const img = new Image();
-    img.onload = function() {
-      uploadedImg = img;
-      renderAll();
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-});
-
-const CODE128_PATTERNS = [
-  "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
-  "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
-  "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
-  "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
-  "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
-  "231131","213113","213311","213131","311123","311321","331121","312113","312311","332111",
-  "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
-  "112412","122114","122411","142112","142211","241211","221114","413111","241112","134111",
-  "111242","121142","121241","114212","124112","124211","411212","421112","421211","212141",
-  "214121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
-  "114131","311141","411131","211412","211214","211232","2331112"
-];
-
-function encodeCode128(text) {
-  const clean = (text || '0000000000000000').replace(/[^\x20-\x7E]/g, '');
-  const codes = [];
-  if (/^\d+$/.test(clean) && clean.length >= 2 && clean.length % 2 === 0) {
-    codes.push(105);
-    for (let i = 0; i < clean.length; i += 2) codes.push(parseInt(clean.slice(i, i + 2), 10));
+  if (is3DActive) {
+    frontCanvas.classList.remove('hidden');
+    backCanvas.classList.remove('hidden');
+    rotX = 11;
+    rotY = -20;
+    apply3DTransform();
   } else {
-    codes.push(104);
-    for (let i = 0; i < clean.length; i++) codes.push(clean.charCodeAt(i) - 32);
-  }
-  let checksum = codes[0];
-  for (let i = 1; i < codes.length; i++) checksum += codes[i] * i;
-  codes.push(checksum % 103);
-  codes.push(106);
-
-  let bits = '';
-  for (let c of codes) {
-    const pat = CODE128_PATTERNS[c];
-    for (let i = 0; i < pat.length; i++) {
-      bits += (i % 2 === 0 ? '1' : '0').repeat(parseInt(pat[i], 10));
-    }
-  }
-  return bits;
-}
-
-function drawCode128(ctx, text, x, y, width, height) {
-  const bits = encodeCode128(text);
-  const quiet = 6;
-  const modW = width / (bits.length + quiet * 2);
-  ctx.fillStyle = '#000000';
-  for (let i = 0; i < bits.length; i++) {
-    if (bits[i] === '1') ctx.fillRect(x + (i + quiet) * modW, y, Math.ceil(modW), height);
-  }
-}
-const QR_GF_EXP = new Uint8Array(512);
-const QR_GF_LOG = new Uint8Array(256);
-(function initGF() {
-  let x = 1;
-  for (let i = 0; i < 255; i++) {
-    QR_GF_EXP[i] = x;
-    QR_GF_LOG[x] = i;
-    x <<= 1;
-    if (x & 0x100) x ^= 0x11D;
-  }
-  for (let i = 255; i < 512; i++) QR_GF_EXP[i] = QR_GF_EXP[i - 255];
-})();
-
-function qrGfMul(a, b) {
-  if (a === 0 || b === 0) return 0;
-  return QR_GF_EXP[QR_GF_LOG[a] + QR_GF_LOG[b]];
-}
-
-function qrRsGenPoly(ecCount) {
-  let poly = [1];
-  for (let i = 0; i < ecCount; i++) {
-    const next = new Array(poly.length + 1).fill(0);
-    const factor = QR_GF_EXP[i];
-    for (let j = 0; j < poly.length; j++) {
-      next[j] ^= poly[j];
-      next[j + 1] ^= qrGfMul(poly[j], factor);
-    }
-    poly = next;
-  }
-  return poly;
-}
-
-function qrRsCompute(data, ecCount) {
-  const gen = qrRsGenPoly(ecCount);
-  const res = new Uint8Array(data.length + ecCount);
-  res.set(data);
-  for (let i = 0; i < data.length; i++) {
-    const coef = res[i];
-    if (coef !== 0) {
-      for (let j = 0; j < gen.length; j++) res[i + j] ^= qrGfMul(gen[j], coef);
-    }
-  }
-  return Array.from(res.slice(data.length));
-}
-
-function generateQRMatrix(text) {
-  const utf8 = Array.from(new TextEncoder().encode(text || 'FAYDA'));
-  const specs = [
-    { ver: 2, size: 25, dataCw: 34,  ecPerBlk: 10, blocks: 1, align: [6, 18] },
-    { ver: 3, size: 29, dataCw: 55,  ecPerBlk: 15, blocks: 1, align: [6, 22] },
-    { ver: 4, size: 33, dataCw: 80,  ecPerBlk: 20, blocks: 1, align: [6, 26] },
-    { ver: 5, size: 37, dataCw: 108, ecPerBlk: 26, blocks: 1, align: [6, 30] },
-    { ver: 6, size: 41, dataCw: 136, ecPerBlk: 18, blocks: 2, align: [6, 34] }
-  ];
-
-  const bytes = utf8.slice(0, 134);
-  let spec = specs.find(s => bytes.length + 2 <= s.dataCw) || specs[specs.length - 1];
-
-  const bits = [];
-  const pushBits = (v, len) => { for (let i = len - 1; i >= 0; i--) bits.push((v >> i) & 1); };
-  pushBits(0b0100, 4);
-  pushBits(bytes.length, 8);
-  for (const b of bytes) pushBits(b, 8);
-
-  const maxBits = spec.dataCw * 8;
-  const term = Math.min(4, maxBits - bits.length);
-  for (let i = 0; i < term; i++) bits.push(0);
-  while (bits.length % 8 !== 0) bits.push(0);
-
-  const dataCw = [];
-  for (let i = 0; i < bits.length; i += 8) {
-    let b = 0;
-    for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
-    dataCw.push(b);
-  }
-  const padBytes = [0xEC, 0x11];
-  let pIdx = 0;
-  while (dataCw.length < spec.dataCw) dataCw.push(padBytes[pIdx++ % 2]);
-
-  const blkDataLen = spec.dataCw / spec.blocks;
-  const dataBlocks = [], ecBlocks = [];
-  for (let b = 0; b < spec.blocks; b++) {
-    const slice = dataCw.slice(b * blkDataLen, (b + 1) * blkDataLen);
-    dataBlocks.push(slice);
-    ecBlocks.push(qrRsCompute(slice, spec.ecPerBlk));
-  }
-
-  const finalCw = [];
-  for (let i = 0; i < blkDataLen; i++) for (let b = 0; b < spec.blocks; b++) finalCw.push(dataBlocks[b][i]);
-  for (let i = 0; i < spec.ecPerBlk; i++) for (let b = 0; b < spec.blocks; b++) finalCw.push(ecBlocks[b][i]);
-
-  const N = spec.size;
-  const grid = Array.from({ length: N }, () => new Int8Array(N).fill(-1));
-  const reserved = Array.from({ length: N }, () => new Uint8Array(N));
-
-  const setMod = (r, c, v, isRes = true) => {
-    if (r >= 0 && r < N && c >= 0 && c < N) {
-      grid[r][c] = v ? 1 : 0;
-      if (isRes) reserved[r][c] = 1;
-    }
-  };
-
-  const drawFinder = (r0, c0) => {
-    for (let r = -1; r <= 7; r++) {
-      for (let c = -1; c <= 7; c++) {
-        const rr = r0 + r, cc = c0 + c;
-        if (rr < 0 || rr >= N || cc < 0 || cc >= N) continue;
-        const inOuter = (r >= 0 && r <= 6 && c >= 0 && c <= 6);
-        const onBorder = (r === 0 || r === 6 || c === 0 || c === 6);
-        const inInner = (r >= 2 && r <= 4 && c >= 2 && c <= 4);
-        setMod(rr, cc, inOuter && (onBorder || inInner), true);
-      }
-    }
-  };
-  drawFinder(0, 0);
-  drawFinder(0, N - 7);
-  drawFinder(N - 7, 0);
-
-  for (const ar of spec.align) {
-    for (const ac of spec.align) {
-      if ((ar < 9 && ac < 9) || (ar < 9 && ac > N - 10) || (ar > N - 10 && ac < 9)) continue;
-      for (let r = -2; r <= 2; r++) {
-        for (let c = -2; c <= 2; c++) {
-          setMod(ar + r, ac + c, Math.max(Math.abs(r), Math.abs(c)) !== 1, true);
-        }
-      }
-    }
-  }
-
-  for (let i = 8; i < N - 8; i++) {
-    if (!reserved[6][i]) setMod(6, i, i % 2 === 0, true);
-    if (!reserved[i][6]) setMod(i, 6, i % 2 === 0, true);
-  }
-  setMod(N - 8, 8, 1, true);
-
-  for (let i = 0; i < 9; i++) { if (i !== 6) { reserved[8][i] = 1; reserved[i][8] = 1; } }
-  for (let i = 0; i < 8; i++) { reserved[8][N - 1 - i] = 1; reserved[N - 1 - i][8] = 1; }
-
-  const dataBits = [];
-  for (const cw of finalCw) for (let i = 7; i >= 0; i--) dataBits.push((cw >> i) & 1);
-
-  let bitIdx = 0, upward = true;
-  for (let col = N - 1; col > 0; col -= 2) {
-    if (col === 6) col--;
-    for (let i = 0; i < N; i++) {
-      const r = upward ? (N - 1 - i) : i;
-      for (let dx = 0; dx < 2; dx++) {
-        const c = col - dx;
-        if (!reserved[r][c]) {
-          const rawBit = bitIdx < dataBits.length ? dataBits[bitIdx++] : 0;
-          grid[r][c] = ((r + c) % 2 === 0) ? (rawBit ^ 1) : rawBit;
-        }
-      }
-    }
-    upward = !upward;
-  }
-
-  const fmt = 0x77C4;
-  const fBit = (idx) => (fmt >> idx) & 1;
-  const tlCoords = [
-    [8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],
-    [7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]
-  ];
-  for (let i = 0; i < 15; i++) grid[tlCoords[i][0]][tlCoords[i][1]] = fBit(14 - i);
-  for (let i = 0; i < 7; i++) grid[N - 1 - i][8] = fBit(14 - i);
-  for (let i = 0; i < 8; i++) grid[8][N - 8 + i] = fBit(7 - i);
-
-  return grid;
-}
-
-function drawQRCode(ctx, text, x, y, size) {
-  const mat = generateQRMatrix(text);
-  const N = mat.length;
-  const quiet = 2;
-  const cell = size / (N + quiet * 2);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(x, y, size, size);
-  ctx.fillStyle = '#111827';
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      if (mat[r][c] === 1) {
-        ctx.fillRect(x + (c + quiet) * cell, y + (r + quiet) * cell, Math.ceil(cell), Math.ceil(cell));
-      }
-    }
-  }
-}
-function drawGuillocheBackground(ctx, W, H) {
-  const baseGrad = ctx.createLinearGradient(0, 0, W, H);
-  baseGrad.addColorStop(0, '#EBF7F1');
-  baseGrad.addColorStop(0.42, '#F7FBF8');
-  baseGrad.addColorStop(0.68, '#FBF6E6');
-  baseGrad.addColorStop(1, '#E6F5EE');
-  ctx.fillStyle = baseGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  const pinkGrad = ctx.createRadialGradient(W * 0.25, H * 0.96, 15, W * 0.25, H * 0.96, 260);
-  pinkGrad.addColorStop(0, 'rgba(218, 120, 128, 0.20)');
-  pinkGrad.addColorStop(1, 'rgba(218, 120, 128, 0)');
-  ctx.fillStyle = pinkGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  const goldGrad = ctx.createRadialGradient(W * 0.72, H * 0.45, 20, W * 0.72, H * 0.45, 320);
-  goldGrad.addColorStop(0, 'rgba(230, 198, 120, 0.22)');
-  goldGrad.addColorStop(1, 'rgba(230, 198, 120, 0)');
-  ctx.fillStyle = goldGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.save();
-  ctx.lineWidth = 0.85;
-  for (let i = -14; i < 42; i++) {
-    ctx.beginPath();
-    const yBase = i * 18;
-    ctx.strokeStyle = (i % 3 === 0) ? 'rgba(186, 160, 86, 0.22)' : 'rgba(62, 152, 126, 0.20)';
-    for (let x = 0; x <= W; x += 14) {
-      const y = yBase + Math.sin(x * 0.011 + i * 0.35) * 26 + Math.cos(x * 0.024 - i * 0.2) * 10;
-      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-  for (let j = -6; j < 34; j++) {
-    ctx.beginPath();
-    const xBase = j * 34;
-    ctx.strokeStyle = 'rgba(72, 148, 134, 0.10)';
-    for (let y = 0; y <= H; y += 16) {
-      const x = xBase + Math.sin(y * 0.018 + j * 0.45) * 18;
-      if (y === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawEthiopianStar(ctx, cx, cy, r, color, lineWidth) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = lineWidth;
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  for (let i = 0; i <= 5; i++) {
-    const a = (-90 + i * 144) * Math.PI / 180;
-    const px = cx + r * Math.cos(a), py = cy + r * Math.sin(a);
-    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-  }
-  ctx.stroke();
-  for (let i = 0; i < 5; i++) {
-    const a = (-54 + i * 72) * Math.PI / 180;
-    ctx.beginPath();
-    ctx.moveTo(cx + r * 0.42 * Math.cos(a), cy + r * 0.42 * Math.sin(a));
-    ctx.lineTo(cx + r * 0.88 * Math.cos(a), cy + r * 0.88 * Math.sin(a));
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawEthiopianFlag(ctx, x, y, w, h) {
-  ctx.save();
-  const sh = h / 3;
-  ctx.fillStyle = '#078930'; ctx.fillRect(x, y, w, sh);
-  ctx.fillStyle = '#FCDD09'; ctx.fillRect(x, y + sh, w, sh);
-  ctx.fillStyle = '#DA121A'; ctx.fillRect(x, y + sh * 2, w, sh);
-  const cx = x + w / 2, cy = y + h / 2, cr = h * 0.31;
-  ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-  ctx.fillStyle = '#0F47AF'; ctx.fill();
-  drawEthiopianStar(ctx, cx, cy, cr * 0.80, '#FCDD09', 1.9);
-  ctx.restore();
-}
-
-function drawNationalIDLogo(ctx, cx, cy, r) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = '#0B3344';
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.94, 0, Math.PI * 2);
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = r * 0.08;
-  ctx.stroke();
-
-  const grad = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.2, r * 0.1, cx, cy, r * 0.9);
-  grad.addColorStop(0, '#165D75');
-  grad.addColorStop(1, '#0A3548');
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.90, 0, Math.PI * 2);
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(155, 215, 228, 0.55)';
-  ctx.lineWidth = r * 0.035;
-  ctx.stroke();
-
-  for (let i = 0; i < 5; i++) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate((i * 72) * Math.PI / 180);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.ellipse(0, -r * 0.68, r * 0.105, r * 0.12, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.24, -r * 0.48);
-    ctx.quadraticCurveTo(0, -r * 0.56, r * 0.20, -r * 0.45);
-    ctx.quadraticCurveTo(r * 0.30, -r * 0.28, r * 0.26, -r * 0.06);
-    ctx.quadraticCurveTo(r * 0.19, -r * 0.28, r * 0.11, -r * 0.38);
-    ctx.quadraticCurveTo(-r * 0.04, -r * 0.43, -r * 0.18, -r * 0.37);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineCap = 'round';
-  ctx.lineWidth = Math.max(1.3, r * 0.055);
-  [0.27, 0.20, 0.13, 0.065].forEach((s, idx) => {
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + r * 0.04, r * s, r * (s * 1.32), 0, Math.PI * 0.88, Math.PI * 2.12);
-    ctx.stroke();
-    if (idx < 3) {
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + r * 0.07, r * (s * 0.92), r * (s * 1.15), 0, Math.PI * 0.12, Math.PI * 0.62);
-      ctx.stroke();
-    }
-  });
-  ctx.restore();
-}
-
-function drawFaydaStylizedText(ctx, x, y) {
-  ctx.save();
-  ctx.fillStyle = '#8F763B';
-  ctx.font = '700 62px "Noto Sans Ethiopic", "Nyala", sans-serif';
-  ctx.fillText('ፋይዳ', x, y);
-  ctx.restore();
-}
-
-function drawPortrait(ctx, x, y, w, h, alpha, applyFade) {
-  const off = document.createElement('canvas');
-  off.width = Math.round(w);
-  off.height = Math.round(h);
-  const octx = off.getContext('2d');
-
-  if (uploadedImg) {
-    const zoom = parseFloat(document.getElementById('photoZoom').value) / 100;
-    const offX = parseFloat(document.getElementById('photoX').value) * (w / 320);
-    const offY = parseFloat(document.getElementById('photoY').value) * (h / 410);
-    const imgAspect = uploadedImg.width / uploadedImg.height;
-    const boxAspect = w / h;
-    let drawW, drawH;
-    if (imgAspect > boxAspect) { drawH = h * zoom; drawW = drawH * imgAspect; }
-    else { drawW = w * zoom; drawH = drawW / imgAspect; }
-    octx.drawImage(uploadedImg, (w - drawW) / 2 + offX, (h - drawH) / 2 + offY, drawW, drawH);
-
-    if (photoColorMode === 'bw') {
-      const imgData = octx.getImageData(0, 0, off.width, off.height);
-      const d = imgData.data;
-      for (let i = 0; i < d.length; i += 4) {
-        let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-        g = Math.max(0, Math.min(255, (g - 128) * 1.08 + 128));
-        d[i] = d[i + 1] = d[i + 2] = g;
-      }
-      octx.putImageData(imgData, 0, 0);
-    }
-  } else {
-    octx.fillStyle = 'rgba(15, 41, 66, 0.10)';
-    octx.fillRect(0, 0, w, h);
-    octx.fillStyle = 'rgba(15, 41, 66, 0.28)';
-    octx.beginPath(); octx.arc(w / 2, h * 0.36, w * 0.21, 0, Math.PI * 2); octx.fill();
-    octx.beginPath(); octx.ellipse(w / 2, h * 0.85, w * 0.37, h * 0.27, 0, Math.PI, Math.PI * 2); octx.fill();
-    octx.fillStyle = '#0F2942';
-    octx.font = '700 ' + Math.round(w * 0.065) + 'px sans-serif';
-    octx.textAlign = 'center';
-    octx.fillText('ፎቶ ያስገቡ / PHOTO', w / 2, h * 0.94);
-  }
-
-  if (applyFade) {
-    octx.globalCompositeOperation = 'destination-in';
-    const vGrad = octx.createLinearGradient(0, 0, 0, h);
-    vGrad.addColorStop(0.0, 'rgba(0,0,0,1)');
-    vGrad.addColorStop(0.75, 'rgba(0,0,0,1)');
-    vGrad.addColorStop(0.93, 'rgba(0,0,0,0.35)');
-    vGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
-    octx.fillStyle = vGrad;
-    octx.fillRect(0, 0, w, h);
-  }
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(off, x, y, w, h);
-  ctx.restore();
-}
-function renderFront() {
-  const W = 1011, H = 638;
-  fCtx.clearRect(0, 0, W, H);
-  drawGuillocheBackground(fCtx, W, H);
-
-  fCtx.save();
-  fCtx.globalAlpha = 0.10;
-  drawEthiopianStar(fCtx, 825, 290, 145, '#8F763B', 6);
-  fCtx.restore();
-
-  drawEthiopianFlag(fCtx, 58, 28, 144, 72);
-
-  fCtx.fillStyle = '#14171A';
-  fCtx.textAlign = 'center';
-  fCtx.font = '800 30px "Noto Sans Ethiopic", "Nyala", sans-serif';
-  fCtx.fillText('የኢትዮጵያ ዲጂታል መታወቂያ ካርድ', 492, 58);
-  fCtx.font = '800 31px "Segoe UI", Roboto, Arial, sans-serif';
-  fCtx.fillText('Ethiopian Digital ID Card', 492, 95);
-
-  drawNationalIDLogo(fCtx, 788, 64, 34);
-  fCtx.textAlign = 'left';
-  fCtx.fillStyle = '#0F3C52';
-  fCtx.font = '800 18px "Noto Sans Ethiopic", "Nyala", sans-serif';
-  fCtx.fillText('ብሔራዊ መታወቂያ', 832, 58);
-  fCtx.font = '800 22px "Segoe UI", Roboto, Arial, sans-serif';
-  fCtx.fillText('National ID', 832, 86);
-
-  fCtx.save();
-  fCtx.translate(38, 608);
-  fCtx.rotate(-Math.PI / 2);
-  fCtx.textAlign = 'left';
-  fCtx.fillStyle = '#8A7339';
-  fCtx.font = '600 16px "Noto Sans Ethiopic", "Nyala", sans-serif';
-  fCtx.fillText('የወጣበት ቀን', 8, 0);
-  fCtx.fillStyle = '#14171A';
-  fCtx.font = '700 19px "Segoe UI", Roboto, Arial, sans-serif';
-  fCtx.fillText(val('issueEth') || '2017/12/22', 110, 0);
-  fCtx.fillStyle = '#8A7339';
-  fCtx.font = '600 16px "Segoe UI", Roboto, Arial, sans-serif';
-  fCtx.fillText('Date of Issue', 248, 0);
-  fCtx.fillStyle = '#14171A';
-  fCtx.font = '700 19px "Segoe UI", Roboto, Arial, sans-serif';
-  fCtx.fillText(val('issueGreg') || '2025/Aug/28', 356, 0);
-  fCtx.restore();
-
-  const fadeOn = document.getElementById('photoFade').checked;
-  drawPortrait(fCtx, 66, 148, 326, 444, 1.0, fadeOn);
-
-  const labelColor = '#8A7339', textColor = '#111418', tx = 414;
-  fCtx.textAlign = 'left';
-
-  fCtx.fillStyle = labelColor;
-  fCtx.font = '600 20px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  fCtx.fillText('ሙሉ ስም | Full Name', tx, 166);
-  fCtx.fillStyle = textColor;
-  fCtx.font = '800 32px "Noto Sans Ethiopic", "Nyala", sans-serif';
-  fCtx.fillText(val('nameAm') || 'ሙሉ ስም', tx, 204);
-  fCtx.font = '800 30px "Segoe UI", Roboto, Arial, sans-serif';
-  fCtx.fillText(val('nameEn') || 'Full Name', tx, 240);
-
-  fCtx.fillStyle = labelColor;
-  fCtx.font = '600 19px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  fCtx.fillText('የትውልድ ቀን | Date of Birth', tx, 292);
-  fCtx.fillStyle = textColor;
-  fCtx.font = '800 26px "Segoe UI", Roboto, Arial, sans-serif';
-  fCtx.fillText((val('dobEth') || '01/01/1990') + '  |  ' + (val('dobGreg') || '1997/Sep/11'), tx, 326);
-
-  fCtx.fillStyle = labelColor;
-  fCtx.font = '600 19px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  fCtx.fillText('ፆታ | Sex', tx, 368);
-  fCtx.fillStyle = textColor;
-  fCtx.font = '800 26px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  fCtx.fillText(val('sex') || 'ሴት | Female', tx, 400);
-
-  fCtx.fillStyle = labelColor;
-  fCtx.font = '600 19px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  fCtx.fillText('የሚያበቃበት ቀን | Date of Expiry', tx, 442);
-  fCtx.fillStyle = textColor;
-  fCtx.font = '800 26px "Segoe UI", Roboto, Arial, sans-serif';
-  fCtx.fillText((val('expEth') || '2025/12/20') + '  |  ' + (val('expGreg') || '2033/Aug/26'), tx, 474);
-
-  fCtx.fillStyle = labelColor;
-  fCtx.font = '700 17px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  fCtx.textAlign = 'right';
-  fCtx.fillText('ካርድ', 456, 518);
-  fCtx.fillText('ቁጥር', 456, 540);
-  fCtx.fillText('FAN', 456, 565);
-
-  const fanRaw = (val('fan') || '9211582034366480').replace(/\s+/g, '');
-  const fanGrouped = fanRaw.replace(/(\d{4})(?=\d)/g, '$1 ');
-
-  fCtx.fillStyle = '#FFFFFF';
-  fCtx.fillRect(466, 488, 286, 102);
-  fCtx.fillStyle = '#111418';
-  fCtx.textAlign = 'center';
-  fCtx.font = '800 23px "Segoe UI", Roboto, Arial, sans-serif';
-  fCtx.fillText(fanGrouped, 466 + 143, 518);
-  drawCode128(fCtx, fanRaw, 474, 526, 270, 56);
-
-  fCtx.textAlign = 'left';
-  drawFaydaStylizedText(fCtx, 756, 412);
-  if (document.getElementById('photoGhost').checked) {
-    drawPortrait(fCtx, 782, 440, 144, 160, 0.72, true);
+    apply3DTransform();
+    frontCanvas.classList.toggle('hidden', mode === 'back');
+    backCanvas.classList.toggle('hidden', mode === 'front');
   }
 }
 
-function renderBack() {
-  const W = 1011, H = 638;
-  bCtx.clearRect(0, 0, W, H);
-  drawGuillocheBackground(bCtx, W, H);
-
-  bCtx.save();
-  bCtx.globalAlpha = 0.11;
-  drawEthiopianStar(bCtx, 235, 290, 140, '#9A803C', 5);
-  bCtx.fillStyle = '#759B8C';
-  bCtx.font = '900 128px "Segoe UI", Roboto, Arial, sans-serif';
-  bCtx.textAlign = 'center';
-  bCtx.fillText('NID', 240, 445);
-  bCtx.restore();
-
-  const lx = 58, lblColor = '#1E637D', valColor = '#111418';
-  bCtx.textAlign = 'left';
-
-  bCtx.fillStyle = lblColor;
-  bCtx.font = '700 17px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  bCtx.fillText('ስልክ / Phone Number', lx, 96);
-  bCtx.fillStyle = valColor;
-  bCtx.font = '800 28px "Segoe UI", Roboto, Arial, sans-serif';
-  bCtx.fillText(val('phone') || '+251 911223344', lx, 132);
-
-  bCtx.fillStyle = lblColor;
-  bCtx.font = '700 17px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  bCtx.fillText('ወረዳ / Woreda', lx, 182);
-  bCtx.fillStyle = valColor;
-  bCtx.font = '800 24px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  const wAm = val('woredaAm') || 'ደብረ ታቦር', wEn = val('woredaEn') || 'Debre Tabor';
-  bCtx.fillText(wAm === wEn ? wAm : (wAm + ' / ' + wEn), lx, 214);
-
-  bCtx.fillStyle = lblColor;
-  bCtx.font = '700 17px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  bCtx.fillText('ክፍለ ከተማ / ዞን • Subcity / Zone', lx, 264);
-  bCtx.fillStyle = valColor;
-  bCtx.font = '800 24px "Noto Sans Ethiopic", "Nyala", sans-serif';
-  bCtx.fillText(val('zoneAm') || 'ደቡብ ጎንደር', lx, 296);
-  bCtx.font = '800 23px "Segoe UI", Roboto, Arial, sans-serif';
-  bCtx.fillText(val('zoneEn') || 'South Gondar', lx, 326);
-
-  bCtx.fillStyle = lblColor;
-  bCtx.font = '700 17px "Noto Sans Ethiopic", "Segoe UI", sans-serif';
-  bCtx.fillText('ክልል / Region', lx, 376);
-  bCtx.fillStyle = valColor;
-  bCtx.font = '800 24px "Noto Sans Ethiopic", "Nyala", sans-serif';
-  bCtx.fillText(val('regionAm') || 'አማራ', lx, 408);
-  bCtx.font = '800 23px "Segoe UI", Roboto, Arial, sans-serif';
-  bCtx.fillText(val('regionEn') || 'Amhara', lx, 438);
-
-  const finDigits = (val('fin') || '482910385721').replace(/\D/g, '').slice(0, 12);
-  const finFormatted = finDigits.length === 12
-    ? finDigits.slice(0,4) + ' - ' + finDigits.slice(4,8) + ' - ' + finDigits.slice(8,12)
-    : (val('fin') || '4829 - 1038 - 5721');
-
-  bCtx.fillStyle = '#FFFFFF';
-  bCtx.fillRect(54, 468, 366, 60);
-  bCtx.strokeStyle = 'rgba(15, 41, 66, 0.14)';
-  bCtx.lineWidth = 1.5;
-  bCtx.strokeRect(54, 468, 366, 60);
-
-  bCtx.fillStyle = '#4B5563';
-  bCtx.font = '700 12.5px "Noto Sans Ethiopic", sans-serif';
-  bCtx.fillText('ፋይዳ ቁጥር', 68, 488);
-  bCtx.fillStyle = '#111418';
-  bCtx.font = '900 23px "Segoe UI", Roboto, Arial, sans-serif';
-  bCtx.fillText('FIN', 68, 514);
-  bCtx.textAlign = 'right';
-  bCtx.font = '800 23px "Segoe UI", Roboto, monospace';
-  bCtx.fillText(finFormatted, 404, 507);
-
-  const fanRaw = (val('fan') || '9211582034366480').replace(/\s+/g, '');
-  const cleanAscii = (s) => (s || '').replace(/[^\x20-\x7E]/g, '').trim();
-  const qrPayload = (
-    'FAYDA|FAN:' + fanRaw + '|FIN:' + finDigits +
-    '|N:' + cleanAscii(val('nameEn') || 'FAYDA') +
-    '|D:' + cleanAscii(val('dobGreg')) +
-    '|P:' + cleanAscii(val('phone')) +
-    '|R:' + cleanAscii(val('regionEn')) +
-    '|Z:' + cleanAscii(val('zoneEn')) +
-    '|W:' + cleanAscii(val('woredaEn')) +
-    '|E:' + cleanAscii(val('expGreg'))
-  ).slice(0, 132);
-
-  const qrSize = 486, qrX = W - qrSize - 46, qrY = 44;
-  bCtx.fillStyle = '#FFFFFF';
-  bCtx.fillRect(qrX - 10, qrY - 10, qrSize + 20, qrSize + 20);
-  drawQRCode(bCtx, qrPayload, qrX, qrY, qrSize);
-
-  bCtx.textAlign = 'center';
-  bCtx.fillStyle = '#1F2937';
-  bCtx.font = '700 16px "Noto Sans Ethiopic", "Nyala", sans-serif';
-  bCtx.fillText('ይህንን የመታወቂያ ካርድ ወድቆ ካገኙ እባክዎን በአቅራቢያዎ ለሚገኝ የፋይዳ ቢሮ ወይም ፖሊስ ጣቢያ ያስረክቡ።', W / 2, 576);
-
-  const p1 = 'If found lost, please return to the ', p2 = 'id.et', p3 = ' office or near by police station.';
-  bCtx.font = '700 16px "Segoe UI", Roboto, Arial, sans-serif';
-  const w1 = bCtx.measureText(p1).width, w2 = bCtx.measureText(p2).width, w3 = bCtx.measureText(p3).width;
-  const startX = (W - (w1 + w2 + w3)) / 2;
-  bCtx.textAlign = 'left';
-  bCtx.fillStyle = '#1F2937'; bCtx.fillText(p1, startX, 606);
-  bCtx.fillStyle = '#1B627D'; bCtx.fillText(p2, startX + w1, 606);
-  bCtx.fillStyle = '#1F2937'; bCtx.fillText(p3, startX + w1 + w2, 606);
-}
-
-function renderAll() {
-  document.getElementById('zoomOut').textContent = document.getElementById('photoZoom').value + '%';
-  document.getElementById('xOut').textContent = document.getElementById('photoX').value;
-  document.getElementById('yOut').textContent = document.getElementById('photoY').value;
-  renderFront();
-  renderBack();
-}
-
-function sanitizeName() {
-  return (val('nameEn') || val('fan') || 'Card').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 28);
-}
-
-function saveBase64Png(dataUrl, fileName) {
-  if (window.AndroidBridge && typeof window.AndroidBridge.savePng === 'function') {
-    window.AndroidBridge.savePng(dataUrl, fileName);
-  } else {
-    const a = document.createElement('a');
-    a.href = dataUrl; a.download = fileName;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  }
-}
-
-function downloadCard(which) {
-  renderAll();
-  const base = sanitizeName();
-  if (which === 'front') {
-    saveBase64Png(frontCanvas.toDataURL('image/png'), 'Fayda_Front_' + base + '.png');
-  } else if (which === 'back') {
-    saveBase64Png(backCanvas.toDataURL('image/png'), 'Fayda_Back_' + base + '.png');
-  } else {
-    const comb = document.createElement('canvas'), pad = 40;
-    comb.width = 1011 + pad * 2;
-    comb.height = 638 * 2 + pad * 3;
-    const cctx = comb.getContext('2d');
-    cctx.fillStyle = '#FFFFFF';
-    cctx.fillRect(0, 0, comb.width, comb.height);
-    cctx.drawImage(frontCanvas, pad, pad);
-    cctx.drawImage(backCanvas, pad, 638 + pad * 2);
-    saveBase64Png(comb.toDataURL('image/png'), 'Fayda_Both_' + base + '.png');
-  }
-}
-
-function printCards(mode) {
-  renderAll();
-  const frontUrl = frontCanvas.toDataURL('image/png');
-  const backUrl  = backCanvas.toDataURL('image/png');
-  const printArea = document.getElementById('printArea');
-  document.body.classList.remove('print-cr80', 'print-a4');
-
-  if (mode === 'cr80') {
-    document.body.classList.add('print-cr80');
-    printArea.innerHTML =
-      '<div class="cr80-page"><img src="' + frontUrl + '" /></div>' +
-      '<div class="cr80-page"><img src="' + backUrl + '" /></div>';
-  } else {
-    document.body.classList.add('print-a4');
-    printArea.innerHTML =
-      '<div class="a4-sheet">' +
-        '<p class="a4-title">Ethiopian Digital ID — CR80 Print Sheet (85.6mm × 53.98mm)</p>' +
-        '<div class="crop-row">' +
-          '<div class="crop-wrapper"><span class="cm cm-tl"></span><span class="cm cm-tr"></span><span class="cm cm-bl"></span><span class="cm cm-br"></span><img src="' + frontUrl + '" /></div>' +
-          '<div class="crop-wrapper"><span class="cm cm-tl"></span><span class="cm cm-tr"></span><span class="cm cm-bl"></span><span class="cm cm-br"></span><img src="' + backUrl + '" /></div>' +
-        '</div>' +
-      '</div>';
-  }
-
-  setTimeout(() => {
-    const jobName = 'Fayda_ID_' + sanitizeName() + '_' + mode.toUpperCase();
-    if (window.AndroidBridge && typeof window.AndroidBridge.printPage === 'function') {
-      window.AndroidBridge.printPage(jobName);
-    } else {
-      window.print();
-    }
-  }, 180);
-}
-
-if (!loadFromStorage()) { fillSample(); } else { renderAll(); }
+window.openAbout = openMenuPage;
 </script>
-</body>
-</html>
