@@ -3,10 +3,13 @@ package com.fayda.idprinter;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
@@ -17,6 +20,7 @@ import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -38,10 +42,18 @@ import androidx.core.content.ContextCompat;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Locale;
+import java.util.UUID;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final int STORAGE_PERMISSION_CODE = 1001;
+    private static final String PREFS_NAME = "FaydaLicensePrefs";
+    private static final String KEY_ACTIVATED = "activated_key";
+    // ሚስጥራዊ ቃል (key_generator.html ውስጥ ካለው ጋር አንድ ዓይነት መሆን አለበት)
+    private static final String SECRET_SALT = "MICAH_FAYDA_2026#KEY";
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
@@ -144,8 +156,73 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private String sha256Hex(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : hash) {
+                sb.append(String.format(Locale.US, "%02X", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private String getDeviceCode() {
+        String androidId = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+        if (androidId == null || androidId.trim().isEmpty()) {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            androidId = prefs.getString("fallback_id", null);
+            if (androidId == null) {
+                androidId = UUID.randomUUID().toString();
+                prefs.edit().putString("fallback_id", androidId).apply();
+            }
+        }
+        String hash = sha256Hex("FAYDA_DEV:" + androidId.trim());
+        String raw = hash.substring(0, 12);
+        return raw.substring(0, 4) + "-" + raw.substring(4, 8) + "-" + raw.substring(8, 12);
+    }
+
+    private String computeExpectedKeyClean(String deviceCode) {
+        String clean = deviceCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.US);
+        String hash = sha256Hex(clean + ":" + SECRET_SALT);
+        return hash.length() >= 12 ? hash.substring(0, 12) : "";
+    }
+
+    private boolean isDeviceActivated() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String saved = prefs.getString(KEY_ACTIVATED, "");
+        if (saved == null || saved.isEmpty()) return false;
+        String expected = computeExpectedKeyClean(getDeviceCode());
+        return !expected.isEmpty() && expected.equals(saved);
+    }
+
+    private boolean verifyAndSaveKey(String inputKey) {
+        if (inputKey == null) return false;
+        String cleanInput = inputKey.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.US);
+        String expected = computeExpectedKeyClean(getDeviceCode());
+        if (!expected.isEmpty() && expected.equals(cleanInput)) {
+            SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+            prefs.edit().putString(KEY_ACTIVATED, cleanInput).apply();
+            return true;
+        }
+        return false;
+    }
+
     private void showToast(String message) {
         runOnUiThread(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show());
+    }
+
+    private void copyToClipboard(String text) {
+        runOnUiThread(() -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("DeviceCode", text));
+                showToast("ኮፒ ተደርጓል፦ " + text);
+            }
+        });
     }
 
     private void openExternalUrl(String primaryUrl, String fallbackUrl) {
@@ -165,6 +242,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void savePngToDownloads(String base64Data, String fileName) {
+        if (!isDeviceActivated()) {
+            showToast("እባክዎ መጀመሪያ አፑን ያስከፍቱ");
+            return;
+        }
         try {
             String cleanBase64 = base64Data;
             if (cleanBase64.contains(",")) {
@@ -259,12 +340,43 @@ public class MainActivity extends AppCompatActivity {
     public class AndroidBridge {
 
         @JavascriptInterface
+        public String getDeviceCode() {
+            return MainActivity.this.getDeviceCode();
+        }
+
+        @JavascriptInterface
+        public boolean isActivated() {
+            return MainActivity.this.isDeviceActivated();
+        }
+
+        @JavascriptInterface
+        public boolean verifyKey(String inputKey) {
+            return MainActivity.this.verifyAndSaveKey(inputKey);
+        }
+
+        @JavascriptInterface
+        public void copyText(String text) {
+            MainActivity.this.copyToClipboard(text);
+        }
+
+        @JavascriptInterface
+        public void sendCodeToTelegram(String code) {
+            MainActivity.this.copyToClipboard(code);
+            String msg = Uri.encode("ሰላም Micah፣ የ Fayda ID Studio ማስከፈቻ ቁልፍ እፈልጋለሁ።\nDevice Code: " + code);
+            openExternalUrl("https://t.me/micah_t?text=" + msg, "tg://resolve?domain=micah_t");
+        }
+
+        @JavascriptInterface
         public void savePng(String base64Data, String fileName) {
             savePngToDownloads(base64Data, fileName);
         }
 
         @JavascriptInterface
         public void printPage(String jobName) {
+            if (!isDeviceActivated()) {
+                showToast("እባክዎ መጀመሪያ አፑን ያስከፍቱ");
+                return;
+            }
             runOnUiThread(() -> {
                 try {
                     PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
