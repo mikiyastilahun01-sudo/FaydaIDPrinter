@@ -21,6 +21,7 @@ import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -74,19 +75,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-                webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                String scheme = uri.getScheme();
-                if ("tg".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme)) {
-                    openExternalUrl(uri.toString());
-                    return true;
-                }
-                return false;
-            }
-        });
-
+        webView = new WebView(this);
+        setContentView(webView);
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -98,7 +88,20 @@ public class MainActivity extends AppCompatActivity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme();
+                if ("tg".equalsIgnoreCase(scheme)
+                        || "https".equalsIgnoreCase(scheme)
+                        || "http".equalsIgnoreCase(scheme)) {
+                    openExternalUrl(uri.toString(), "https://t.me/micah_t");
+                    return true;
+                }
+                return false;
+            }
+        });
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -143,6 +146,22 @@ public class MainActivity extends AppCompatActivity {
 
     private void showToast(String message) {
         runOnUiThread(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show());
+    }
+
+    private void openExternalUrl(String primaryUrl, String fallbackUrl) {
+        runOnUiThread(() -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(primaryUrl));
+                startActivity(intent);
+            } catch (Exception e) {
+                try {
+                    Intent fallback = new Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl));
+                    startActivity(fallback);
+                } catch (Exception ex) {
+                    showToast("ቴሌግራም መክፈት አልተቻለም");
+                }
+            }
+        });
     }
 
     private void savePngToDownloads(String base64Data, String fileName) {
@@ -265,6 +284,14 @@ public class MainActivity extends AppCompatActivity {
                     showToast("Print ማድረግ አልተቻለም፦ " + e.getMessage());
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void openTelegram(String username) {
+            String clean = (username == null || username.trim().isEmpty())
+                    ? "micah_t"
+                    : username.replace("@", "").trim();
+            openExternalUrl("tg://resolve?domain=" + clean, "https://t.me/" + clean);
         }
 
         @JavascriptInterface
