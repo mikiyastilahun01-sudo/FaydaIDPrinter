@@ -133,20 +133,20 @@
   }
   .stage-3d #frontCanvas { transform: rotateY(0deg) translateZ(1px); }
   .stage-3d #backCanvas  { transform: rotateY(180deg) translateZ(1px); }
-  .ctrl-3d-bar { display: none; width: 100%; gap: 6px; margin-top: 6px; }
-  .ctrl-3d-bar.show { display: flex; }
+  .ctrl-3d-bar { display: none; width: 100%; margin-top: 6px; }
+  .ctrl-3d-bar.show { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .c3d-btn {
-    flex: 1;
     border: 1px solid #CFD8E3;
     background: #F4F7FB;
     color: var(--navy);
-    padding: 8px 6px;
+    padding: 9px 6px;
     border-radius: 8px;
     font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
   }
   .c3d-btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .c3d-btn.dl-3d { background: var(--accent); color: #fff; border-color: var(--accent); }
   .c3d-hint { display: none; font-size: 11px; color: var(--muted); text-align: center; }
   .c3d-hint.show { display: block; }
   .section-title {
@@ -245,9 +245,10 @@
   .btn-front { background: #155E75; }
   .btn-back  { background: #1E40AF; }
   .btn-both  { background: #0B7A4B; grid-column: 1 / -1; }
+  .btn-dl3d  { background: linear-gradient(135deg, #0E4A60, #0B7A4B); grid-column: 1 / -1; }
   .btn-cr80  { background: #0F2942; }
   .btn-a4    { background: #7C2D12; }
-  /* Intro & Menu */
+
   #micahIntro {
     position: fixed;
     inset: 0;
@@ -291,6 +292,7 @@
     padding: 7px 15px; border-radius: 99px; font-size: 12.5px; font-weight: 700;
     border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(34,158,217,0.38);
   }
+
   #menuPage {
     position: fixed; inset: 0; z-index: 9500;
     background: #EEF2F6; display: none; flex-direction: column; overflow-y: auto;
@@ -325,6 +327,7 @@
   }
   .mp-item:last-child { border-bottom: none; }
   .mp-item span { color: #5F6B7A; font-size: 12px; font-weight: 600; }
+
   #printArea { display: none; }
   @media print {
     @page { margin: 0; }
@@ -391,7 +394,6 @@
     </div>
   </div>
 </div>
-
 <div class="no-print">
   <header class="app-header">
     <div class="hdr-left">
@@ -426,6 +428,7 @@
           <button type="button" class="c3d-btn primary" onclick="flip3DCard()">🔄 ፊት/ጀርባ አዙር</button>
           <button type="button" class="c3d-btn" onclick="preset3DAngle()">🧊 3D አንግል</button>
           <button type="button" class="c3d-btn" onclick="reset3DAngle()">↩️ ቀጥ አድርግ</button>
+          <button type="button" class="c3d-btn dl-3d" onclick="download3DCard()">⬇️ 3D አውርድ (PNG)</button>
         </div>
         <div id="c3dHint" class="c3d-hint">👆 ካርዱን በጣትህ ሳብ አድርገህ ወደ ፈለግከው አቅጣጫ በ3D ማዞር ትችላለህ</div>
       </div>
@@ -534,6 +537,7 @@
         <button type="button" class="act-btn btn-front" onclick="downloadCard('front')">⬇️ ፊት አውርድ<br>(Front PNG)</button>
         <button type="button" class="act-btn btn-back" onclick="downloadCard('back')">⬇️ ጀርባ አውርድ<br>(Back PNG)</button>
         <button type="button" class="act-btn btn-both" onclick="downloadCard('both')">⬇️ ፊት እና ጀርባ በአንድ አውርድ (Combined PNG)</button>
+        <button type="button" class="act-btn btn-dl3d" onclick="download3DCard()">🧊 3D አንግል አውርድ (3D PNG)</button>
         <button type="button" class="act-btn btn-cr80" onclick="printCards('cr80')">🖨️ Print CR80<br>(85.6 × 53.98 mm)</button>
         <button type="button" class="act-btn btn-a4" onclick="printCards('a4')">🖨️ Print A4<br>(ከመቁረጫ ምልክት ጋር)</button>
       </div>
@@ -670,12 +674,12 @@ function setPhotoColorMode(mode) {
 function saveToStorage() {
   const data = {};
   FIELD_IDS.forEach(id => data[id] = val(id));
-  try { localStorage.setItem('fayda_id_form_v3', JSON.stringify(data)); } catch (e) {}
+  try { localStorage.setItem('fayda_id_form_v4', JSON.stringify(data)); } catch (e) {}
 }
 
 function loadFromStorage() {
   try {
-    const raw = localStorage.getItem('fayda_id_form_v3');
+    const raw = localStorage.getItem('fayda_id_form_v4');
     if (raw) {
       const data = JSON.parse(raw);
       FIELD_IDS.forEach(id => {
@@ -844,7 +848,6 @@ function qrRsCompute(data, ecCount) {
   }
   return Array.from(res.slice(data.length));
 }
-
 function toUtf8Bytes(str) {
   if (typeof TextEncoder !== 'undefined') return Array.from(new TextEncoder().encode(str));
   const out = [];
@@ -897,10 +900,7 @@ function generateQRMatrix(text) {
   const grid = Array.from({ length: N }, () => new Int8Array(N).fill(-1));
   const reserved = Array.from({ length: N }, () => new Uint8Array(N));
   const setMod = (r, c, v, isRes = true) => {
-    if (r >= 0 && r < N && c >= 0 && c < N) {
-      grid[r][c] = v ? 1 : 0;
-      if (isRes) reserved[r][c] = 1;
-    }
+    if (r >= 0 && r < N && c >= 0 && c < N) { grid[r][c] = v ? 1 : 0; if (isRes) reserved[r][c] = 1; }
   };
   const drawFinder = (r0, c0) => {
     for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
@@ -958,8 +958,7 @@ function generateQRMatrix(text) {
 function drawQRCode(ctx, text, x, y, size) {
   const mat = generateQRMatrix(text);
   const N = mat.length, quiet = 2, cell = size / (N + quiet * 2);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(x, y, size, size);
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x, y, size, size);
   ctx.fillStyle = '#111827';
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     if (mat[r][c] === 1) ctx.fillRect(x + (c + quiet) * cell, y + (r + quiet) * cell, Math.ceil(cell), Math.ceil(cell));
@@ -1151,6 +1150,7 @@ function drawPortrait(ctx, x, y, w, h, alpha, applyFade) {
   ctx.drawImage(off, x, y, w, h);
   ctx.restore();
 }
+
 function renderFront() {
   const W = 1011, H = 638;
   fCtx.clearRect(0, 0, W, H);
@@ -1255,7 +1255,6 @@ function renderFront() {
     drawPortrait(fCtx, 782, 440, 144, 160, 0.72, true);
   }
 }
-
 function renderBack() {
   const W = 1011, H = 638;
   bCtx.clearRect(0, 0, W, H);
@@ -1398,6 +1397,119 @@ function downloadCard(which) {
     cctx.drawImage(backCanvas, pad, 638 + pad * 2);
     saveBase64Png(comb.toDataURL('image/png'), 'Fayda_Both_' + base + '.png');
   }
+}
+
+function makeRoundedCard(srcCanvas, radius) {
+  const c = document.createElement('canvas');
+  c.width = srcCanvas.width; c.height = srcCanvas.height;
+  const ctx = c.getContext('2d');
+  const w = c.width, h = c.height, r = radius;
+  ctx.beginPath();
+  ctx.moveTo(r, 0); ctx.lineTo(w - r, 0); ctx.quadraticCurveTo(w, 0, w, r);
+  ctx.lineTo(w, h - r); ctx.quadraticCurveTo(w, h, w - r, h);
+  ctx.lineTo(r, h); ctx.quadraticCurveTo(0, h, 0, h - r);
+  ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0);
+  ctx.closePath(); ctx.clip();
+  ctx.drawImage(srcCanvas, 0, 0);
+  return c;
+}
+
+function drawTexturedTri(ctx, img, sx0, sy0, sx1, sy1, sx2, sy2, dx0, dy0, dx1, dy1, dx2, dy2) {
+  const u0 = sx0 - sx2, v0 = sy0 - sy2, u1 = sx1 - sx2, v1 = sy1 - sy2;
+  const det = u0 * v1 - u1 * v0;
+  if (Math.abs(det) < 1e-5) return;
+  const a = ((dx0 - dx2) * v1 - (dx1 - dx2) * v0) / det;
+  const c = (u0 * (dx1 - dx2) - u1 * (dx0 - dx2)) / det;
+  const e = dx2 - a * sx2 - c * sy2;
+  const b = ((dy0 - dy2) * v1 - (dy1 - dy2) * v0) / det;
+  const d = (u0 * (dy1 - dy2) - u1 * (dy0 - dy2)) / det;
+  const f = dy2 - b * sx2 - d * sy2;
+
+  const cx = (dx0 + dx1 + dx2) / 3, cy = (dy0 + dy1 + dy2) / 3;
+  const pad = (x, y) => {
+    const vx = x - cx, vy = y - cy, len = Math.hypot(vx, vy) || 1;
+    return [x + (vx / len) * 0.75, y + (vy / len) * 0.75];
+  };
+  const p0 = pad(dx0, dy0), p1 = pad(dx1, dy1), p2 = pad(dx2, dy2);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]);
+  ctx.closePath(); ctx.clip();
+  ctx.setTransform(a, b, c, d, e, f);
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
+}
+
+function download3DCard() {
+  renderAll();
+  const outW = 1400, outH = 980;
+  const out = document.createElement('canvas');
+  out.width = outW; out.height = outH;
+  const ctx = out.getContext('2d');
+
+  const bg = ctx.createRadialGradient(outW / 2, outH / 2, 80, outW / 2, outH / 2, outW * 0.65);
+  bg.addColorStop(0, '#F7FAFD'); bg.addColorStop(0.6, '#E4EDF5'); bg.addColorStop(1, '#CCD9E7');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, outW, outH);
+
+  const degX = is3DActive ? rotX : 11, degY = is3DActive ? rotY : -20;
+  const rx = degX * Math.PI / 180, ry = degY * Math.PI / 180;
+  const cosX = Math.cos(rx), sinX = Math.sin(rx), cosY = Math.cos(ry), sinY = Math.sin(ry);
+  const cardW = 1011, cardH = 638, fov = 1850, scale = 0.92, cx = outW / 2, cy = outH / 2 - 10;
+
+  function project(u, v, zOff) {
+    const x = (u - 0.5) * cardW, y = (v - 0.5) * cardH, z = zOff || 0;
+    const x1 = x * cosY + z * sinY, z1 = -x * sinY + z * cosY;
+    const y2 = y * cosX - z1 * sinX, z2 = y * sinX + z1 * cosX;
+    const p = fov / (fov - z2);
+    return { x: cx + x1 * p * scale, y: cy + y2 * p * scale };
+  }
+
+  const cTL = project(0, 0, 0), cTR = project(1, 0, 0), cBR = project(1, 1, 0), cBL = project(0, 1, 0);
+  const cross = (cTR.x - cTL.x) * (cBL.y - cTL.y) - (cTR.y - cTL.y) * (cBL.x - cTL.x);
+  const isFrontFacing = cross >= 0;
+  const srcCanvas = makeRoundedCard(isFrontFacing ? frontCanvas : backCanvas, 30);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(12, 30, 52, 0.34)'; ctx.shadowBlur = 46; ctx.shadowOffsetY = 28;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.moveTo(cTL.x, cTL.y); ctx.lineTo(cTR.x, cTR.y); ctx.lineTo(cBR.x, cBR.y); ctx.lineTo(cBL.x, cBL.y);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  const dir = isFrontFacing ? -1 : 1;
+  for (let s = 10; s >= 2; s -= 2) {
+    const eTL = project(0, 0, dir * s), eTR = project(1, 0, dir * s), eBR = project(1, 1, dir * s), eBL = project(0, 1, dir * s);
+    ctx.fillStyle = (s === 10) ? '#8FA3B5' : '#CBD6E0';
+    ctx.beginPath(); ctx.moveTo(eTL.x, eTL.y); ctx.lineTo(eTR.x, eTR.y); ctx.lineTo(eBR.x, eBR.y); ctx.lineTo(eBL.x, eBL.y);
+    ctx.closePath(); ctx.fill();
+  }
+
+  const cols = 22, rows = 14, pts = [];
+  for (let r = 0; r <= rows; r++) {
+    const rowArr = [];
+    for (let c = 0; c <= cols; c++) rowArr.push(project(c / cols, r / rows, 0));
+    pts.push(rowArr);
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const u0 = isFrontFacing ? (c / cols) : (1 - c / cols);
+    const u1 = isFrontFacing ? ((c + 1) / cols) : (1 - (c + 1) / cols);
+    const sx0 = u0 * cardW, sx1 = u1 * cardW, sy0 = (r / rows) * cardH, sy1 = ((r + 1) / rows) * cardH;
+    const p00 = pts[r][c], p10 = pts[r][c + 1], p01 = pts[r + 1][c], p11 = pts[r + 1][c + 1];
+    drawTexturedTri(ctx, srcCanvas, sx0, sy0, sx1, sy0, sx1, sy1, p00.x, p00.y, p10.x, p10.y, p11.x, p11.y);
+    drawTexturedTri(ctx, srcCanvas, sx0, sy0, sx1, sy1, sx0, sy1, p00.x, p00.y, p11.x, p11.y, p01.x, p01.y);
+  }
+
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(cTL.x, cTL.y); ctx.lineTo(cTR.x, cTR.y); ctx.lineTo(cBR.x, cBR.y); ctx.lineTo(cBL.x, cBL.y);
+  ctx.closePath(); ctx.clip();
+  const shine = ctx.createLinearGradient(cTL.x, cTL.y, cBR.x, cBR.y);
+  shine.addColorStop(0.0, 'rgba(255,255,255,0.18)'); shine.addColorStop(0.35, 'rgba(255,255,255,0.03)');
+  shine.addColorStop(0.55, 'rgba(255,255,255,0.0)'); shine.addColorStop(1.0, 'rgba(15,41,66,0.07)');
+  ctx.fillStyle = shine; ctx.fillRect(0, 0, outW, outH);
+  ctx.restore();
+
+  saveBase64Png(out.toDataURL('image/png'), 'Fayda_3D_' + (isFrontFacing ? 'Front' : 'Back') + '_' + sanitizeName() + '.png');
 }
 
 function printCards(mode) {
